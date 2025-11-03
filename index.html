@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유튜브 롱폼 스크립트 제작 챗봇</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .step {
+            display: none;
+        }
+
+        .step.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 200px;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .option-btn {
+            padding: 15px 25px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .option-btn:hover {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .option-btn.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 20px;
+            transition: all 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .result {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        .result h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .script-content {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            font-size: 14px;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+        }
+
+        .timestamp {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .emphasis {
+            background: #fff3cd;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-weight: 600;
+        }
+
+        .bgm-cue {
+            color: #28a745;
+            font-style: italic;
+        }
+
+        .scene-transition {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .copy-btn {
+            margin-top: 15px;
+            background: #28a745;
+        }
+
+        .copy-btn:hover {
+            background: #218838;
+        }
+
+        .reset-btn {
+            background: #6c757d;
+            margin-top: 10px;
+        }
+
+        .reset-btn:hover {
+            background: #5a6268;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 유튜브 롱폼 스크립트 제작 챗봇</h1>
+            <p>소설 대본을 유튜브 영상용 스크립트로 자동 각색</p>
+        </div>
+
+        <div class="content">
+            <!-- Step 1: 대본 입력 -->
+            <div class="step active" id="step1">
+                <div class="info-box">
+                    💡 소설 대본을 입력하면 유튜브 롱폼에 최적화된 스크립트로 각색해드립니다!
+                </div>
+                <div class="form-group">
+                    <label>📝 소설 대본 입력</label>
+                    <textarea id="scriptInput" placeholder="여기에 소설 대본을 입력하세요...&#10;&#10;예시:&#10;어느 날 갑자기 세상이 멈췄다. 시간이 정지한 것이 아니라, 모든 소리가 사라진 것이었다..."></textarea>
+                </div>
+                <button class="btn" onclick="nextStep(2)">다음 단계로 →</button>
+            </div>
+
+            <!-- Step 2: 영상 길이 선택 -->
+            <div class="step" id="step2">
+                <div class="form-group">
+                    <label>⏱️ 원하는 영상 길이를 선택하세요</label>
+                    <div class="button-group">
+                        <button class="option-btn" onclick="selectDuration(20)">20분</button>
+                        <button class="option-btn" onclick="selectDuration(25)">25분</button>
+                        <button class="option-btn" onclick="selectDuration(30)">30분</button>
+                    </div>
+                </div>
+                <button class="btn" onclick="nextStep(3)" id="durationNextBtn" disabled>다음 단계로 →</button>
+            </div>
+
+            <!-- Step 3: 스타일 선택 -->
+            <div class="step" id="step3">
+                <div class="form-group">
+                    <label>🎭 영상 스타일을 선택하세요</label>
+                    <div class="button-group">
+                        <button class="option-btn" onclick="selectStyle('dramatic')">
+                            🔥 드라마틱<br><small>긴장감 넘치는 연출</small>
+                        </button>
+                        <button class="option-btn" onclick="selectStyle('storytelling')">
+                            📖 스토리텔링<br><small>차분한 이야기 전달</small>
+                        </button>
+                        <button class="option-btn" onclick="selectStyle('mystery')">
+                            🔍 미스터리<br><small>궁금증 유발 스타일</small>
+                        </button>
+                        <button class="option-btn" onclick="selectStyle('emotional')">
+                            💕 감성적<br><small>서정적이고 따뜻한 분위기</small>
+                        </button>
+                    </div>
+                </div>
+                <button class="btn" onclick="generateScript()" id="styleNextBtn" disabled>스크립트 생성하기 ✨</button>
+            </div>
+
+            <!-- Loading -->
+            <div class="step" id="loading">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>스크립트를 생성하고 있습니다...</p>
+                </div>
+            </div>
+
+            <!-- Step 4: 결과 -->
+            <div class="step" id="step4">
+                <div class="result">
+                    <h2>✅ 완성된 스크립트</h2>
+                    <div class="script-content" id="generatedScript"></div>
+                    <button class="btn copy-btn" onclick="copyScript()">📋 스크립트 복사하기</button>
+                    <button class="btn reset-btn" onclick="resetAll()">🔄 새 스크립트 제작하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let scriptData = {
+            input: '',
+            duration: 0,
+            style: ''
+        };
+
+        function nextStep(step) {
+            if (step === 2) {
+                const input = document.getElementById('scriptInput').value.trim();
+                if (!input) {
+                    alert('대본을 입력해주세요!');
+                    return;
+                }
+                scriptData.input = input;
+            }
+
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+            currentStep = step;
+        }
+
+        function selectDuration(minutes) {
+            scriptData.duration = minutes;
+            document.querySelectorAll('#step2 .option-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+            document.getElementById('durationNextBtn').disabled = false;
+        }
+
+        function selectStyle(style) {
+            scriptData.style = style;
+            document.querySelectorAll('#step3 .option-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+            document.getElementById('styleNextBtn').disabled = false;
+        }
+
+        function generateScript() {
+            nextStep('loading');
+
+            setTimeout(() => {
+                const script = createScript();
+                document.getElementById('generatedScript').innerHTML = script;
+                nextStep(4);
+            }, 2000);
+        }
+
+        function createScript() {
+            const styles = {
+                dramatic: {
+                    opening: '여러분, 지금부터 들려드릴 이야기는... 당신의 상상을 뛰어넘을 것입니다.',
+                    tone: '긴장감 있고 극적인',
+                    bgm: '긴장감 넘치는 오케스트라'
+                },
+                storytelling: {
+                    opening: '오늘은 특별한 이야기를 들려드리려고 합니다. 편안하게 들어주세요.',
+                    tone: '차분하고 서정적인',
+                    bgm: '잔잔한 피아노 선율'
+                },
+                mystery: {
+                    opening: '이상한 일이 일어났습니다. 아무도 예상하지 못한 일이...',
+                    tone: '궁금증을 유발하는',
+                    bgm: '미스터리 분위기의 앰비언트'
+                },
+                emotional: {
+                    opening: '때로는 작은 이야기 하나가 우리의 마음을 크게 움직이곤 합니다.',
+                    tone: '따뜻하고 감성적인',
+                    bgm: '감성적인 어쿠스틱 기타'
+                }
+            };
+
+            const style = styles[scriptData.style];
+            const duration = scriptData.duration;
+            const originalScript = scriptData.input;
+
+            // 대본을 문장 단위로 분리
+            const sentences = originalScript.split(/[.!?]\s+/).filter(s => s.trim());
+            const totalSentences = sentences.length;
+            
+            // 타임라인 계산 (분:초)
+            const chapters = Math.min(5, Math.ceil(totalSentences / 3));
+            const timePerChapter = Math.floor((duration * 60) / chapters);
+
+            let script = '';
+
+            // 오프닝
+            script += `<div class="timestamp">[00:00 - 00:30]</div>\n`;
+            script += `<strong>📍 오프닝</strong>\n\n`;
+            script += `<span class="bgm-cue">[BGM IN: ${style.bgm}]</span>\n\n`;
+            script += `<span class="emphasis">${style.opening}</span>\n\n`;
+            script += `<span class="scene-transition">[화면: 타이틀 페이드인]</span>\n\n`;
+            script += `─────────────────────\n\n`;
+
+            // 챕터 생성
+            let currentTime = 30;
+            const sentencesPerChapter = Math.ceil(totalSentences / chapters);
+
+            for (let i = 0; i < chapters; i++) {
+                const startIdx = i * sentencesPerChapter;
+                const endIdx = Math.min((i + 1) * sentencesPerChapter, totalSentences);
+                const chapterSentences = sentences.slice(startIdx, endIdx);
+
+                const startMin = Math.floor(currentTime / 60);
+                const startSec = String(currentTime % 60).padStart(2, '0');
+                currentTime += timePerChapter;
+                const endMin = Math.floor(currentTime / 60);
+                const endSec = String(currentTime % 60).padStart(2, '0');
+
+                script += `<div class="timestamp">[${String(startMin).padStart(2, '0')}:${startSec} - ${String(endMin).padStart(2, '0')}:${endSec}]</div>\n`;
+                script += `<strong>📍 Chapter ${i + 1}</strong>\n\n`;
+
+                // 각색된 내용
+                chapterSentences.forEach((sentence, idx) => {
+                    if (idx === 0) {
+                        script += `<span class="emphasis">${sentence.trim()}.</span>\n\n`;
+                    } else {
+                        script += `${sentence.trim()}.\n\n`;
+                    }
+
+                    // 중간에 연출 포인트 추가
+                    if (idx === Math.floor(chapterSentences.length / 2)) {
+                        script += `<span class="scene-transition">[화면: 장면 전환 효과]</span>\n\n`;
+                    }
+                });
+
+                if (i < chapters - 1) {
+                    script += `<span class="bgm-cue">[BGM 변화: 분위기 전환]</span>\n\n`;
+                }
+
+                script += `─────────────────────\n\n`;
+            }
+
+            // 엔딩
+            const endMin = Math.floor(currentTime / 60);
+            const endSec = String(currentTime % 60).padStart(2, '0');
+            script += `<div class="timestamp">[${String(endMin).padStart(2, '0')}:${endSec} - ${duration}:00]</div>\n`;
+            script += `<strong>📍 엔딩</strong>\n\n`;
+            script += `이야기가 당신에게 어떤 의미로 다가왔나요?\n\n`;
+            script += `<span class="emphasis">여러분의 생각을 댓글로 들려주세요.</span>\n\n`;
+            script += `<span class="bgm-cue">[BGM OUT: 페이드아웃]</span>\n\n`;
+            script += `<span class="scene-transition">[화면: 엔딩 크레딧]</span>\n`;
+
+            return script;
+        }
+
+        function copyScript() {
+            const scriptElement = document.getElementById('generatedScript');
+            const text = scriptElement.innerText;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ 스크립트가 클립보드에 복사되었습니다!');
+            }).catch(() => {
+                alert('복사에 실패했습니다. 텍스트를 직접 선택하여 복사해주세요.');
+            });
+        }
+
+        function resetAll() {
+            scriptData = { input: '', duration: 0, style: '' };
+            document.getElementById('scriptInput').value = '';
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            document.getElementById('durationNextBtn').disabled = true;
+            document.getElementById('styleNextBtn').disabled = true;
+            nextStep(1);
+        }
+    </script>
+</body>
+</html>
